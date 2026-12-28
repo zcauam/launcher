@@ -1,6 +1,6 @@
-# Northside Launcher
+# Launcher RP
 
-Launcher desktop nativo em Rust para Windows, com fila FiveM, instalador `.exe` e verificação de novas versões pelo GitHub Releases.
+Launcher desktop nativo em Rust para Windows, com interface de fila FiveM, identificador local aleatório, instalador `.exe` e verificação de novas versões pelo GitHub Releases. O nome “Launcher RP” é provisório. A autenticação Discord ainda não está integrada.
 
 ## Rodar no desenvolvimento
 
@@ -27,7 +27,7 @@ Instale o Inno Setup 6 e rode no PowerShell:
 .\scripts\build-installer.ps1 -Repository "dono/repositorio"
 ```
 
-O instalador sai em `dist/NorthsideLauncher-Setup.exe`. O script também cria `dist/latest.json`, com o SHA-256 usado pelo launcher para conferir o instalador baixado. O endereço padrão do manifesto é `https://github.com/dono/repositorio/releases/latest/download/latest.json`.
+O instalador sai em `dist/LauncherRP-Setup.exe`. O script também cria `dist/latest.json`, com o SHA-256 usado pelo launcher para conferir o instalador baixado. O endereço padrão do manifesto é `https://github.com/dono/repositorio/releases/latest/download/latest.json`.
 
 ## Publicar uma versão e atualizações
 
@@ -56,6 +56,14 @@ ensure queue_launcher
 
 Hospede a API Node com HTTPS. Configure `QUEUE_API_URL` no app para essa API e `FIVEM_SERVER` para o endpoint FiveM. Não exponha o segredo da API no aplicativo.
 
+## Identificador local do dispositivo
+
+O launcher cria um UUID aleatório e o guarda em `%LOCALAPPDATA%\\LauncherRP\\device-id.txt`. Esse valor não é derivado do hardware e, nesta etapa, não é enviado à API nem usado para fila, autenticação ou punições. A interface informa que o identificador permanece local. Qualquer associação com conta ou envio ao servidor depende de consentimento e de uma implementação futura no backend.
+
+## Autenticação Discord
+
+A autenticação Discord está pausada e ainda não faz parte do launcher. Quando for retomada, configure OAuth com um backend HTTPS; não coloque o segredo OAuth dentro do aplicativo.
+
 ## Antes de abrir ao público
 
-A licença ainda é digitada manualmente no app. Adicione login e vincule a licença no backend antes de usar com jogadores. A fila atual fica em memória; use Redis ou um banco de dados para produção e múltiplas instâncias. Para uma distribuição pública confiável, assine o instalador e configure a identidade do editor.
+A fila atual fica em memória; use Redis ou um banco de dados para produção e múltiplas instâncias. Para uma distribuição pública confiável, assine o instalador e configure a identidade do editor.

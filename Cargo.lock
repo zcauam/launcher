@@ -1253,6 +1253,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "launcher-rp"
+version = "0.2.0"
+dependencies = [
+ "eframe",
+ "open",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+ "uuid",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1456,18 +1469,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df9761775871bdef83bee530e60050f7e54b1105350d6884eb0fb4f46c2f9405"
 dependencies = [
  "memchr",
-]
-
-[[package]]
-name = "northside-launcher"
-version = "0.1.0"
-dependencies = [
- "eframe",
- "open",
- "serde",
- "serde_json",
- "sha2",
- "ureq",
 ]
 
 [[package]]
@@ -2660,6 +2661,11 @@ name = "uuid"
 version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
+dependencies = [
+ "getrandom 0.4.4",
+ "js-sys",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "vello_common"

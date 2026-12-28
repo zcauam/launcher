@@ -11,10 +11,10 @@ $version = $Matches[1]
 if ($Repository) {
     $repo = $Repository.TrimEnd('/')
     if (-not $ManifestUrl) { $ManifestUrl = "https://github.com/$repo/releases/latest/download/latest.json" }
-    $env:NORTHSIDE_UPDATE_MANIFEST_URL = $ManifestUrl
+    $env:LAUNCHER_RP_UPDATE_MANIFEST_URL = $ManifestUrl
 } else {
     $repo = $null
-    Remove-Item Env:NORTHSIDE_UPDATE_MANIFEST_URL -ErrorAction SilentlyContinue
+    Remove-Item Env:LAUNCHER_RP_UPDATE_MANIFEST_URL -ErrorAction SilentlyContinue
 }
 
 $cargo = Get-Command cargo.exe -ErrorAction SilentlyContinue
@@ -39,20 +39,20 @@ if (-not $isccPath) { throw "Instale o Inno Setup 6 para gerar o instalador." }
 $root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $out = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$iss = Join-Path $root "installer\NorthsideLauncher.iss"
+$iss = Join-Path $root "installer\LauncherRP.iss"
 & $isccPath "/DAppVersion=$version" "/O$out" $iss
 if ($LASTEXITCODE -ne 0) { throw "A criação do instalador falhou." }
 
-$installer = Join-Path $out "NorthsideLauncher-Setup.exe"
+$installer = Join-Path $out "LauncherRP-Setup.exe"
 $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
 if ($repo) {
     $tag = if ($Tag) { $Tag } else { "v$version" }
     if ($tag -ne "v$version") { throw "A tag ($tag) precisa corresponder à versão do Cargo.toml (v$version)." }
     $manifest = [ordered]@{
         version = $version
-        installer_url = "https://github.com/$repo/releases/download/$tag/NorthsideLauncher-Setup.exe"
+        installer_url = "https://github.com/$repo/releases/download/$tag/LauncherRP-Setup.exe"
         sha256 = $hash
-        notes = "Atualização Northside Launcher $version"
+        notes = "Atualização Launcher RP $version"
     }
     $json = $manifest | ConvertTo-Json
     [System.IO.File]::WriteAllText((Join-Path $out "latest.json"), $json, [System.Text.UTF8Encoding]::new($false))
