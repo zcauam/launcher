@@ -44,14 +44,19 @@ $iss = Join-Path $root "installer\LauncherRP.iss"
 if ($LASTEXITCODE -ne 0) { throw "A criação do instalador falhou." }
 
 $installer = Join-Path $out "LauncherRP-Setup.exe"
+$launcher = Join-Path $out "LauncherRP.exe"
+Copy-Item -LiteralPath (Join-Path $root "target\release\launcher-rp.exe") -Destination $launcher -Force
 $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLowerInvariant()
+$launcherHash = (Get-FileHash -Algorithm SHA256 $launcher).Hash.ToLowerInvariant()
 if ($repo) {
     $tag = if ($Tag) { $Tag } else { "v$version" }
     if ($tag -ne "v$version") { throw "A tag ($tag) precisa corresponder à versão do Cargo.toml (v$version)." }
     $manifest = [ordered]@{
         version = $version
         installer_url = "https://github.com/$repo/releases/download/$tag/LauncherRP-Setup.exe"
+        launcher_url = "https://github.com/$repo/releases/download/$tag/LauncherRP.exe"
         sha256 = $hash
+        launcher_sha256 = $launcherHash
         notes = "Atualização Launcher RP $version"
     }
     $json = $manifest | ConvertTo-Json

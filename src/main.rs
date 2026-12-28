@@ -3,6 +3,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::path::PathBuf;
+use std::process::Command;
 use std::time::{Duration, Instant};
 
 fn api_url() -> String { std::env::var("QUEUE_API_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".into()) }
@@ -17,7 +18,11 @@ fn manifest_url() -> String {
 struct UpdateManifest {
     version: String,
     installer_url: String,
+    #[serde(default)]
+    launcher_url: Option<String>,
     sha256: String,
+    #[serde(default)]
+    launcher_sha256: Option<String>,
     #[serde(default)]
     notes: String,
 }
@@ -163,27 +168,59 @@ impl Launcher {
     fn install_update(&mut self) {
         let Some(update) = self.update.clone() else { return; };
         self.update_busy = true;
-        self.update_message = "Baixando e verificando o instalador...".into();
+        self.update_message = "Baixando e verificando a atualização...".into();
         let result = (|| -> Result<PathBuf, String> {
-            let response = ureq::get(&update.installer_url).call().map_err(|e| e.to_string())?;
+            if update.version.is_empty() || update.version.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '.' || c == '-')) {
+                return Err("A versão informada pelo manifesto é inválida.".into());
+            }
+            let download_url = update.launcher_url.as_deref().unwrap_or(&update.installer_url);
+            let response = ureq::get(download_url).call().map_err(|e| e.to_string())?;
             let mut bytes = Vec::new();
             response.into_reader().take(512 * 1024 * 1024).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
-            if bytes.is_empty() || bytes.len() as u64 >= 512 * 1024 * 1024 { return Err("O instalador está vazio ou excede 512 MB.".into()); }
+            if bytes.is_empty() || bytes.len() as u64 >= 512 * 1024 * 1024 { return Err("O arquivo da atualização está vazio ou excede 512 MB.".into()); }
             let digest = format!("{:x}", Sha256::digest(&bytes));
-            if !digest.eq_ignore_ascii_case(&update.sha256) { return Err("O hash SHA-256 do instalador não confere. Download descartado.".into()); }
-            let path = std::env::temp_dir().join(format!("LauncherRP-Setup-{}.exe", update.version));
-            std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+            let expected = if update.launcher_url.is_some() { update.launcher_sha256.as_deref().unwrap_or(&update.sha256) } else { &update.sha256 };
+            if !digest.eq_ignore_ascii_case(expected) { return Err("A verificação SHA-256 falhou. Atualização descartada.".into()); }
+            let base = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA"))
+                .map(PathBuf::from).ok_or("Não encontrei a pasta de dados do usuário.")?;
+            let dir = base.join("LauncherRP").join("versions").join(&update.version);
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            let path = dir.join("LauncherRP.exe");
+            let staging = dir.join("LauncherRP.exe.download");
+            std::fs::write(&staging, bytes).map_err(|e| e.to_string())?;
+            if path.exists() { std::fs::remove_file(&path).map_err(|e| e.to_string())?; }
+            std::fs::rename(&staging, &path).map_err(|e| e.to_string())?;
+            std::fs::write(base.join("LauncherRP").join("current-version.txt"), &update.version).map_err(|e| e.to_string())?;
             Ok(path)
         })();
         self.update_busy = false;
         match result {
-            Ok(path) => match open::that(&path) {
-                Ok(()) => self.update_message = "Instalador aberto. Siga as etapas para concluir a atualização.".into(),
-                Err(e) => self.update_message = format!("Download conferido em {} mas não consegui abrir: {e}", path.display()),
+            Ok(path) => match Command::new(&path).spawn() {
+                Ok(_) => std::process::exit(0),
+                Err(e) => {
+                    if let Some(base) = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA")).map(PathBuf::from) {
+                        let _ = std::fs::remove_file(base.join("LauncherRP").join("current-version.txt"));
+                    }
+                    self.update_message = format!("Atualização baixada, mas não consegui reiniciar o launcher: {e}");
+                }
             },
             Err(e) => self.update_message = format!("Falha na atualização: {e}"),
         }
     }
+}
+
+fn launch_staged_update() -> bool {
+    let Some(base) = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA")).map(PathBuf::from) else { return false; };
+    let root = base.join("LauncherRP");
+    let Ok(version) = std::fs::read_to_string(root.join("current-version.txt")) else { return false; };
+    let version = version.trim();
+    if !is_newer(version, env!("CARGO_PKG_VERSION")) || version.chars().any(|c| !(c.is_ascii_alphanumeric() || c == '.' || c == '-')) { return false; }
+    let target = root.join("versions").join(version).join("LauncherRP.exe");
+    if !target.is_file() { return false; }
+    let same_executable = std::env::current_exe().ok().and_then(|p| p.canonicalize().ok())
+        == target.canonicalize().ok();
+    if same_executable { return false; }
+    Command::new(target).spawn().is_ok()
 }
 
 fn is_newer(candidate: &str, current: &str) -> bool {
@@ -322,7 +359,9 @@ impl eframe::App for Launcher {
                 ui.label(egui::RichText::new("Launcher RP  ·  Atualizações").size(10.0).strong().color(muted));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if let Some(version) = self.update.as_ref().map(|u| u.version.clone()) {
-                        if ui.add_enabled(!self.update_busy, egui::Button::new(format!("Instalar v{version}"))).clicked() { self.install_update(); }
+                        if ui.add_enabled(!self.update_busy, egui::Button::new(format!("Atualizar para v{version}"))).clicked() {
+                            self.install_update();
+                        }
                     }
                     if ui.add_enabled(!self.update_busy, egui::Button::new("Verificar atualização")).clicked() { self.check_update(); }
                 });
@@ -343,6 +382,7 @@ impl eframe::App for Launcher {
 }
 
 fn main() -> eframe::Result {
+    if launch_staged_update() { return Ok(()); }
     let options = eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_inner_size([860.0, 620.0]).with_min_inner_size([760.0, 570.0]), ..Default::default() };
     eframe::run_native("Launcher RP", options, Box::new(|_cc| Ok(Box::<Launcher>::default())))
 }

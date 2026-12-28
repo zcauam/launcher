@@ -39,8 +39,8 @@ git tag v0.2.0
 git push origin v0.2.0
 ```
 
-3. A action `.github/workflows/release.yml` compila o app Windows, gera o instalador e publica ambos os arquivos na GitHub Release.
-4. O launcher verifica `latest.json`, baixa o instalador e compara o SHA-256 antes de abri-lo. A instalação conclui a atualização usando o instalador padrão do Windows.
+3. A action `.github/workflows/release.yml` compila o app Windows, gera o instalador e publica o instalador, o executável portátil e o manifesto na GitHub Release.
+4. O launcher baixa o executável atualizado, confere o SHA-256, inicia a nova versão a partir da pasta do usuário e fecha a versão antiga. O instalador continua disponível para a primeira instalação.
 
 O primeiro build deve ser publicado antes de a verificação de atualizações encontrar uma versão. O repositório GitHub precisa permitir Releases e Actions.
 
