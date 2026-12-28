@@ -22,6 +22,9 @@ UninstallDisplayName=Launcher RP
 [Files]
 Source: "..\target\release\launcher-rp.exe"; DestDir: "{app}"; DestName: "LauncherRP.exe"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{app}\NorthsideLauncher.exe"
+
 [Icons]
 Name: "{autoprograms}\Launcher RP"; Filename: "{app}\LauncherRP.exe"
 Name: "{autodesktop}\Launcher RP"; Filename: "{app}\LauncherRP.exe"; Tasks: desktopicon
@@ -31,3 +34,13 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; GroupDesc
 
 [Run]
 Filename: "{app}\LauncherRP.exe"; Description: "Abrir Launcher RP"; Flags: postinstall nowait skipifsilent
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    DeleteFile(ExpandConstant('{autoprograms}\Northside Launcher.lnk'));
+    DeleteFile(ExpandConstant('{autodesktop}\Northside Launcher.lnk'));
+  end;
+end;
