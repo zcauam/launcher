@@ -1,0 +1,18 @@
+[package]
+name = "northside-launcher"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
+open = "5.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2.12.1", features = ["json"] }
+sha2 = "0.10"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

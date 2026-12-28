@@ -1,0 +1,61 @@
+# Northside Launcher
+
+Launcher desktop nativo em Rust para Windows, com fila FiveM, instalador `.exe` e verificação de novas versões pelo GitHub Releases.
+
+## Rodar no desenvolvimento
+
+Requer Rust 1.95 ou superior e Node.js 20 ou superior.
+
+```powershell
+$env:API_SECRET = "uma-chave-longa-e-aleatoria"
+node server.js
+```
+
+Em outro terminal:
+
+```powershell
+cargo run
+```
+
+O app usa por padrão a API `http://127.0.0.1:3000` e conecta ao endereço FiveM `127.0.0.1:30120`. Para trocar, defina `QUEUE_API_URL` e `FIVEM_SERVER` antes de iniciar o app.
+
+## Gerar instalador local
+
+Instale o Inno Setup 6 e rode no PowerShell:
+
+```powershell
+.\scripts\build-installer.ps1 -Repository "dono/repositorio"
+```
+
+O instalador sai em `dist/NorthsideLauncher-Setup.exe`. O script também cria `dist/latest.json`, com o SHA-256 usado pelo launcher para conferir o instalador baixado. O endereço padrão do manifesto é `https://github.com/dono/repositorio/releases/latest/download/latest.json`.
+
+## Publicar uma versão e atualizações
+
+1. Atualize a versão em `Cargo.toml` (exemplo: `0.1.0` para `0.2.0`).
+2. Faça push de uma tag igual à versão, com prefixo `v`:
+
+```powershell
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+3. A action `.github/workflows/release.yml` compila o app Windows, gera o instalador e publica ambos os arquivos na GitHub Release.
+4. O launcher verifica `latest.json`, baixa o instalador e compara o SHA-256 antes de abri-lo. A instalação conclui a atualização usando o instalador padrão do Windows.
+
+O primeiro build deve ser publicado antes de a verificação de atualizações encontrar uma versão. O repositório GitHub precisa permitir Releases e Actions.
+
+## Ligar ao servidor FiveM
+
+Copie `fivem-resource` para os recursos do servidor e adicione ao `server.cfg`:
+
+```cfg
+set queue_api_url "https://seu-dominio"
+set queue_api_secret "a-mesma-chave-longa-e-aleatoria"
+ensure queue_launcher
+```
+
+Hospede a API Node com HTTPS. Configure `QUEUE_API_URL` no app para essa API e `FIVEM_SERVER` para o endpoint FiveM. Não exponha o segredo da API no aplicativo.
+
+## Antes de abrir ao público
+
+A licença ainda é digitada manualmente no app. Adicione login e vincule a licença no backend antes de usar com jogadores. A fila atual fica em memória; use Redis ou um banco de dados para produção e múltiplas instâncias. Para uma distribuição pública confiável, assine o instalador e configure a identidade do editor.

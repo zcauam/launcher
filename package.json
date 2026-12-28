@@ -1,0 +1,8 @@
+{
+  "name": "fivem-queue-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MVP de launcher e fila de acesso para FiveM",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" }
+}
